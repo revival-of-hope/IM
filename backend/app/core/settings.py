@@ -7,6 +7,7 @@ from pydantic import (
     computed_field,
     PostgresDsn,
 )
+import logging
 
 
 class Settings(BaseSettings):
@@ -36,3 +37,4 @@ class Settings(BaseSettings):
 
 
 settings = Settings()  # type: ignore
+logger = logging.getLogger()

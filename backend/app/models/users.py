@@ -15,7 +15,7 @@ class User(SQLModel, table=True):
         min_length=1,
         max_length=50,
     )
-    email: EmailStr | None = Field(default=None, max_length=255)
+    email: EmailStr = Field(max_length=255)
     hashed_password: str
     created_at: datetime = Field(
         default_factory=utc_now,
@@ -45,13 +45,8 @@ class Friendship(SQLModel, table=True):
         foreign_key="users.id",
         primary_key=True,
     )
+    created_at: datetime = Field(
+        default_factory=utc_now,
+        nullable=False,
+    )
     status: str = Field(default="pending")
-
-
-from typing import Literal
-
-FriendshipStatus = Literal[
-    "pending",
-    "accepted",
-    "rejected",
-]
