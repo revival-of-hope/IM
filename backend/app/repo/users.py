@@ -3,19 +3,20 @@ from sqlmodel import and_, or_, select, desc
 from app.models.datas import FriendshipStatus
 from app.models.users import Friendship, User
 from app.repo.base import BaseRepo
-from app.repo.dto import FriendAddDTO, FriendShipDTO, UserCreateDTO
+from app.repo.dto import FriendHandlerDTO, FriendShipDTO, UserCreateDTO, UserListDTO
 
 
 class UserRepo(BaseRepo):
-    def get_users_list(self, offset: int, limit: int) -> list[User]:
+
+    def get_users_list(self, dto: UserListDTO) -> list[User]:
         statement = (
             select(User)
             .order_by(
                 desc(User.created_at),
                 desc(User.id),
             )
-            .offset(offset)
-            .limit(limit)
+            .offset(dto.offset)
+            .limit(dto.limit)
         )
         users = self._session.exec(statement).all()
         return list(users)
@@ -36,16 +37,21 @@ class UserRepo(BaseRepo):
                 User,
                 or_(
                     and_(
-                        Friendship.user_id == user_id,
-                        User.id == Friendship.friend_id,
+                        Friendship.user_low_id == user_id,
+                        User.id == Friendship.user_high_id,
                     ),
                     and_(
-                        Friendship.friend_id == user_id,
-                        User.id == Friendship.user_id,
+                        Friendship.user_high_id == user_id,
+                        User.id == Friendship.user_low_id,
                     ),
                 ),
             )
-            .where(Friendship.status==FriendshipStatus.ACCEPTED)
+            .where(
+                or_(
+                    (Friendship.status == FriendshipStatus.ACCEPTED),
+                    (Friendship.status == FriendshipStatus.PENDING),
+                ),
+            )
             .order_by(desc(Friendship.created_at))
         )
 
@@ -55,11 +61,20 @@ class UserRepo(BaseRepo):
                 friend_id=friend_id,
                 name=name,
                 email=email,
+                requester_id=friendship.requester_id,
                 status=friendship.status,
                 created_at=friendship.created_at,
             )
             for friendship, friend_id, name, email in rows
         ]
+
+    def get_friend_pair(self, frienddto: FriendHandlerDTO) -> Friendship | None:
+        low_id, high_id = sorted((frienddto.user_id, frienddto.friend_id))
+        friendship = self._session.get(
+            Friendship,
+            (low_id, high_id),
+        )
+        return friendship
 
     def create_user(self, userdto: UserCreateDTO) -> User:
         user = User(
@@ -71,9 +86,28 @@ class UserRepo(BaseRepo):
         self._session.flush()
         return user
 
-    def add_friend(self,frienddto:FriendAddDTO)->None:
-        friendship=
+    def add_friend(self, frienddto: FriendHandlerDTO) -> None:
+        low_id, high_id = sorted((frienddto.user_id, frienddto.friend_id))
 
-    def update_user_profile(self): ...
-    def delete_user(self): ...
-    def delete_friend(self): ...
+        friendship = Friendship(
+            user_low_id=low_id,
+            user_high_id=high_id,
+            requester_id=frienddto.user_id,
+            status=FriendshipStatus.PENDING,
+        )
+
+        self._session.add(friendship)
+        self._session.flush()
+
+    def accept_friend(self, friend: Friendship) -> None:
+        friend.status = FriendshipStatus.ACCEPTED
+        self._session.add(friend)
+        self._session.flush()
+
+    def delete_user(self, user: User) -> None:
+        self._session.delete(user)
+        self._session.flush()
+
+    def delete_friend(self, friend: Friendship) -> None:
+        self._session.delete(friend)
+        self._session.flush()

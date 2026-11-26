@@ -26,10 +26,15 @@ class User(SQLModel, table=True):
 
 class Friendship(SQLModel, table=True):
     __tablename__: str = "friendships"
+
     __table_args__ = (
         CheckConstraint(
-            "user_id != friend_id",
-            name="ck_no_self_friendship",
+            "user_low_id < user_high_id",
+            name="ck_friendship_order",
+        ),
+        CheckConstraint(
+            "requester_id IN (user_low_id, user_high_id)",
+            name="ck_friendship_requester",
         ),
         CheckConstraint(
             "status IN ('pending', 'accepted', 'rejected')",
@@ -37,16 +42,23 @@ class Friendship(SQLModel, table=True):
         ),
     )
 
-    user_id: int = Field(
+    user_low_id: int = Field(
         foreign_key="users.id",
         primary_key=True,
     )
-    friend_id: int = Field(
+
+    user_high_id: int = Field(
         foreign_key="users.id",
         primary_key=True,
     )
+
+    requester_id: int = Field(
+        foreign_key="users.id",
+    )
+
     created_at: datetime = Field(
         default_factory=utc_now,
         nullable=False,
     )
+
     status: str = Field(default="pending")
