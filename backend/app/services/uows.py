@@ -18,7 +18,4 @@ class UOW:
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:
-        try:
-            self.rollback()
-        finally:
-            self.session.close()
+        self.rollback()

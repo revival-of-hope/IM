@@ -1,5 +1,5 @@
 from app.models.datas import FriendshipStatus
-from app.repo.dto import FriendHandlerDTO
+from app.repo.dto import FriendHandlerDTO, UserListDTO
 from app.repo.users import UserRepo
 from tests.utils.users import create_random_user
 
@@ -14,8 +14,8 @@ def test_create_user(userrepo: UserRepo) -> None:
 def test_get_users_list(userrepo: UserRepo) -> None:
     user1 = create_random_user(userrepo)
     user2 = create_random_user(userrepo)
-
-    users_list = userrepo.get_users_list(offset=0, limit=2)
+    dto = UserListDTO(offset=0, limit=2)
+    users_list = userrepo.get_users_list(dto)
     user_ids = [user.id for user in users_list]
 
     expected = sorted(
@@ -31,10 +31,10 @@ def test_get_users_list_pagination(userrepo: UserRepo) -> None:
     for _ in range(4):
         create_random_user(userrepo)
 
-    users = userrepo.get_users_list(offset=0, limit=4)
+    users = userrepo.get_users_list(UserListDTO(offset=0, limit=4))
 
-    page1 = userrepo.get_users_list(offset=0, limit=2)
-    page2 = userrepo.get_users_list(offset=2, limit=2)
+    page1 = userrepo.get_users_list(UserListDTO(offset=0, limit=2))
+    page2 = userrepo.get_users_list(UserListDTO(offset=2, limit=2))
 
     assert len(users) == 4
     assert len(page1) == 2

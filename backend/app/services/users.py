@@ -1,9 +1,10 @@
-from app.core.security import hash_password
-from app.models.exceptions import FriendNotExist, UserNotFound
+from app.core.security import DUMMY_HASH, hash_password, verify_password
+from app.models.exceptions import FriendNotExist, PasswordUnmatch, UserNotFound
 from app.repo.dto import FriendHandlerDTO, UserCreateDTO, UserListDTO
 from app.services.schemas import (
     FriendListSchema,
     FriendSchema,
+    OAuthSchema,
     UserListSchema,
     UserSchema,
 )
@@ -45,42 +46,45 @@ class UserService:
                 email=email,
                 hashed_password=hash_password(password),
             )
-            try:
-                user = uow.users.create_user(dto)
-                uow.commit()
-            except:
-                uow.rollback()
+            user = uow.users.create_user(dto)
+            uow.commit()
 
             return UserSchema.model_validate(user)
 
     def add_friend(self, user_id: int, friend_id: int) -> None:
         with self.uow as uow:
             dto = FriendHandlerDTO(user_id=user_id, friend_id=friend_id)
-            try:
-                uow.users.add_friend(dto)
-                uow.commit()
-            except:
-                uow.rollback()
+
+            uow.users.add_friend(dto)
+            uow.commit()
 
     def delete_user(self, user_id: int) -> None:
         with self.uow as uow:
-            try:
-                user = uow.users.get_user_by_id(user_id)
-                if user is None:
-                    raise UserNotFound(user_id)
-                uow.users.delete_user(user)
-                uow.commit()
-            except:
-                uow.rollback()
+            user = uow.users.get_user_by_id(user_id)
+
+            if user is None:
+                raise UserNotFound(user_id)
+
+            uow.users.delete_user(user)
+            uow.commit()
 
     def delete_friend(self, user_id: int, friend_id: int) -> None:
         with self.uow as uow:
             dto = FriendHandlerDTO(user_id=user_id, friend_id=friend_id)
-            try:
-                friend = uow.users.get_friend_pair(dto)
-                if friend is None:
-                    raise FriendNotExist(user_id, friend_id)
-                uow.users.delete_friend(friend)
-                uow.commit()
-            except:
-                uow.rollback()
+            friend = uow.users.get_friend_pair(dto)
+
+            if friend is None:
+                raise FriendNotExist(user_id, friend_id)
+
+            uow.users.delete_friend(friend)
+            uow.commit()
+
+    def verify_user(self, form: OAuthSchema) -> int:
+        with self.uow as uow:
+            user = uow.users.get_user_by_email(form.email)
+            if user is None:
+                verify_password(form.password, DUMMY_HASH)
+                raise UserNotFound(0)
+            if not verify_password(form.password, user.hashed_password):
+                raise PasswordUnmatch()
+            return user.id

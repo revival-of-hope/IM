@@ -6,6 +6,8 @@ from app.core.settings import logger
 from app.core.db import init_db, engine
 from app.main import app
 from app.repo.users import UserRepo
+from app.services.uows import UOW
+from app.services.users import UserService
 
 
 @pytest.fixture(scope="function")
@@ -29,3 +31,13 @@ def db() -> Generator[Session, None, None]:
 @pytest.fixture(scope="session")
 def userrepo(db: Session) -> UserRepo:
     return UserRepo(db)
+
+
+@pytest.fixture(scope="session")
+def uow(db: Session) -> UOW:
+    return UOW(db)
+
+
+@pytest.fixture
+def userservice(uow: UOW) -> UserService:
+    return UserService(uow)

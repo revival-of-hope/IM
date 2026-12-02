@@ -1,13 +1,17 @@
 from datetime import datetime
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, ConfigDict, EmailStr
+
+
+class BaseSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
 
 
 class UserListSchema(BaseModel):
     data: list[UserSchema]
 
 
-class UserSchema(BaseModel):
+class UserSchema(BaseSchema):
     id: int
     name: str
     email: EmailStr
@@ -15,7 +19,7 @@ class UserSchema(BaseModel):
     is_admin: bool
 
 
-class FriendSchema(BaseModel):
+class FriendSchema(BaseSchema):
     friend_id: int
     requester_id: int
     name: str
@@ -26,3 +30,13 @@ class FriendSchema(BaseModel):
 
 class FriendListSchema(BaseModel):
     data: list[FriendSchema]
+
+
+class TokenSchema(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
+class OAuthSchema(BaseModel):
+    email: str
+    password: str

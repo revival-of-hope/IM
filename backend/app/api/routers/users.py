@@ -4,40 +4,28 @@ router = APIRouter(prefix="/users", tags=["users"])
 
 
 @router.get("")
-def get_users_list():
-    return "get1"
+def admin_get_users(): ...
 
 
 @router.get("/me")
-def get_user_profile():
-    return "get2"
+def get_user_info(): ...
 
 
 @router.get("/me/friends")
-def get_friends():
-    return "get3"
+def get_friends(): ...
 
 
 @router.post("")
-def create_user():
-    return "post1"
+def user_register(): ...
 
 
 @router.post("/me/friends")
-def add_friend():
-    return "post2"
-
-
-@router.patch("/me")
-def update_user_profile():
-    return "patch"
+def add_friend(): ...
 
 
 @router.delete("/me")
-def delete_user():
-    return "delete1"
+def delete_user(): ...
 
 
 @router.delete("/me/friends")
-def delete_friend():
-    return "delete2"
+def delete_friend(): ...
