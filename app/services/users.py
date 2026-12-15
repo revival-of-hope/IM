@@ -1,5 +1,12 @@
 from app.core.security import DUMMY_HASH, hash_password, verify_password
-from app.models.exceptions import FriendNotExist, PasswordUnmatch, UserNotFound
+from app.models.exceptions import (
+    CannotAddSelf,
+    FriendAlreadyExists,
+    FriendNotExist,
+    InvalidCredentials,
+    UserAlreadyExists,
+    UserNotFound,
+)
 from app.repo.dto import FriendHandlerDTO, UserCreateDTO, UserListDTO
 from app.services.schemas import (
     FriendListSchema,
@@ -41,6 +48,11 @@ class UserService:
 
     def user_register(self, username: str, email: str, password: str) -> UserSchema:
         with self.uow as uow:
+            user = uow.users.get_user_by_email(email)
+
+            if user is not None:
+                raise UserAlreadyExists(email)
+
             dto = UserCreateDTO(
                 name=username,
                 email=email,
@@ -52,8 +64,23 @@ class UserService:
             return UserSchema.model_validate(user)
 
     def add_friend(self, user_id: int, friend_id: int) -> None:
+        if user_id == friend_id:
+            raise CannotAddSelf()
+
         with self.uow as uow:
-            dto = FriendHandlerDTO(user_id=user_id, friend_id=friend_id)
+            if uow.users.get_user_by_id(user_id) is None:
+                raise UserNotFound(user_id)
+
+            if uow.users.get_user_by_id(friend_id) is None:
+                raise UserNotFound(friend_id)
+
+            dto = FriendHandlerDTO(
+                user_id=user_id,
+                friend_id=friend_id,
+            )
+
+            if uow.users.get_friend_pair(dto) is not None:
+                raise FriendAlreadyExists(user_id, friend_id)
 
             uow.users.add_friend(dto)
             uow.commit()
@@ -82,9 +109,12 @@ class UserService:
     def verify_user(self, form: OAuthSchema) -> int:
         with self.uow as uow:
             user = uow.users.get_user_by_email(form.email)
+
             if user is None:
                 verify_password(form.password, DUMMY_HASH)
-                raise UserNotFound(0)
+                raise InvalidCredentials()
+
             if not verify_password(form.password, user.hashed_password):
-                raise PasswordUnmatch()
+                raise InvalidCredentials()
+
             return user.id

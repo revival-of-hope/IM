@@ -1,4 +1,4 @@
-from app.core.settings import settings
+from app.core.config import settings
 from sqlmodel import create_engine
 
 engine = create_engine(

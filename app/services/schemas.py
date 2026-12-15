@@ -37,6 +37,16 @@ class TokenSchema(BaseModel):
     token_type: str = "bearer"
 
 
+class TokenPayloadSchema(BaseModel):
+    sub: str
+
+
 class OAuthSchema(BaseModel):
+    email: str
+    password: str
+
+
+class UserRegister(BaseModel):
+    username: str
     email: str
     password: str

@@ -17,6 +17,9 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    SECRET_KEY: str
+    TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 10
+
     POSTGRES_SERVER: str = "localhost"
     POSTGRES_PORT: int = 5432
     POSTGRES_DB: str

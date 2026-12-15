@@ -2,7 +2,7 @@ from collections.abc import Generator
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import SQLModel, Session
-from app.core.settings import logger
+from app.core.config import logger
 from app.core.db import init_db, engine
 from app.main import app
 from app.repo.users import UserRepo

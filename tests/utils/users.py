@@ -1,3 +1,4 @@
+from app.core.security import hash_password
 from app.models.users import User
 from app.repo.dto import UserCreateDTO
 from app.repo.users import UserRepo
@@ -9,7 +10,11 @@ def create_random_user(userrepo: UserRepo) -> User:
     name = random_lower_string()
     email = random_email()
     password = random_lower_string()
-    userdto = UserCreateDTO(name=name, email=email, hashed_password=password)
+    userdto = UserCreateDTO(
+        name=name,
+        email=email,
+        hashed_password=hash_password(password),
+    )
     return userrepo.create_user(userdto)
 
 
